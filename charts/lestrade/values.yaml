@@ -1,0 +1,115 @@
+image:
+  repository: ghcr.io/anroots/lestrade
+  # Defaults to the chart's appVersion.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+# Keep one replica: the queue and the dedup window are in memory, so more replicas
+# cause duplicate Investigations unless Alertmanager targets a single pod.
+replicaCount: 1
+
+# lestrade's config.yaml, rendered with tpl. See the README for every key.
+# Secrets (webhook token, Holmes API key, Apprise URIs) do not belong here: use `secrets`.
+config:
+  log_level: INFO
+  server:
+    port: 8080
+    threads: 8
+    max_body_bytes: 1048576
+  workers:
+    concurrency: 2
+    queue_size: 50
+    # Keep below terminationGracePeriodSeconds (gunicorn adds 15s on top of this).
+    shutdown_timeout: 60
+  # 0 disables. Keep well below Alertmanager's repeat_interval.
+  dedup_ttl_seconds: 300
+  # skip | notify | verify, used by Routes that do not set their own.
+  resolved_mode: skip
+  secrets_dir: /run/secrets/lestrade
+  prompt:
+    max_alerts: 10
+  holmes:
+    # HolmesGPT installed with its own chart as release "holmes" in the same namespace.
+    url: "http://holmes-holmes.{{ .Release.Namespace }}.svc.cluster.local"
+    # A key of the Holmes chart's modelList; null uses Holmes's default model.
+    model: null
+    timeout: 600
+    # Environment facts for every Investigation, e.g. "Talos homelab, Flux GitOps".
+    additional_context: ""
+  # Alertmanager picks a Route by posting to /webhook/<route>; /webhook is "default".
+  # Every Route needs at least one Destination: inline `urls` or the secret
+  # apprise-urls-<route>.
+  routes:
+    default:
+      urls: []
+      resolved_mode: null
+      model: null
+      additional_context: ""
+
+secrets:
+  # A Secret whose keys are lestrade's secret names: webhook-token, holmes-api-key,
+  # apprise-urls-<route> (newline-separated Apprise URIs).
+  existingSecret: ""
+  # Or let the chart create that Secret from `values` (keys as above).
+  create: false
+  values: {}
+
+# Reuse the API key Secret of the HolmesGPT chart; it is mounted as holmes-api-key.
+# Set existingSecret: "" to disable, e.g. when secrets.existingSecret carries holmes-api-key.
+holmesApiKey:
+  existingSecret: holmes-holmes-api-auth
+  key: apiKey
+
+extraEnv: []
+
+service:
+  type: ClusterIP
+  port: 8080
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  runAsGroup: 65534
+  fsGroup: 65534
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+automountServiceAccountToken: false
+
+# Above workers.shutdown_timeout + 15s, so queued Investigations can drain.
+terminationGracePeriodSeconds: 90
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# Prometheus Operator ServiceMonitor for /metrics.
+serviceMonitor:
+  enabled: false
+  interval: 30s
+  labels: {}
+
+# Prometheus Operator PrometheusRule with lestrade's own alerts. They carry the label
+# `lestrade: self`: route them AWAY from lestrade in Alertmanager to avoid loops.
+prometheusRule:
+  enabled: false
+  labels: {}

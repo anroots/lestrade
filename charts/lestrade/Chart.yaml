@@ -1,0 +1,16 @@
+apiVersion: v2
+name: lestrade
+description: Alertmanager webhook receiver that asks HolmesGPT to investigate Alert Groups and sends the Reports on with Apprise
+type: application
+# Both are overwritten from the git tag by the release workflow.
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/anroots/lestrade
+sources:
+  - https://github.com/anroots/lestrade
+keywords:
+  - alertmanager
+  - prometheus
+  - holmesgpt
+  - apprise
+  - webhook

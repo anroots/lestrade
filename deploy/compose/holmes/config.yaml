@@ -1,0 +1,10 @@
+# HolmesGPT server config for the real profile: Prometheus only, no Kubernetes.
+toolsets:
+  prometheus/metrics:
+    enabled: true
+    config:
+      prometheus_url: http://prometheus:9090
+  kubernetes/core:
+    enabled: false
+  kubernetes/logs:
+    enabled: false

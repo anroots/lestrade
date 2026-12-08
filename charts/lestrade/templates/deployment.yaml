@@ -1,0 +1,120 @@
+{{- $secretName := include "lestrade.secretName" . -}}
+{{- $port := .Values.config.server.port | default 8080 -}}
+{{- $secretsDir := .Values.config.secrets_dir | default "/run/secrets/lestrade" -}}
+{{- $hasSecrets := or $secretName .Values.holmesApiKey.existingSecret -}}
+{{- if and .Values.holmesApiKey.existingSecret (hasKey .Values.secrets.values "holmes-api-key") }}
+{{- fail "secrets.values has holmes-api-key: set holmesApiKey.existingSecret to \"\"" }}
+{{- end }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "lestrade.fullname" . }}
+  labels:
+    {{- include "lestrade.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "lestrade.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- if .Values.secrets.create }}
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
+        {{- end }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "lestrade.labels" . | nindent 8 }}
+        {{- with .Values.podLabels }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      automountServiceAccountToken: {{ .Values.automountServiceAccountToken }}
+      terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: lestrade
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          env:
+            - name: LESTRADE_CONFIG
+              value: /etc/lestrade/config.yaml
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: {{ $port }}
+              protocol: TCP
+          livenessProbe:
+            httpGet:
+              path: /-/healthy
+              port: http
+            timeoutSeconds: 5
+            periodSeconds: 30
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http
+            timeoutSeconds: 5
+            periodSeconds: 10
+          volumeMounts:
+            - name: config
+              mountPath: /etc/lestrade
+              readOnly: true
+            {{- if $hasSecrets }}
+            - name: secrets
+              mountPath: {{ $secretsDir }}
+              readOnly: true
+            {{- end }}
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+      volumes:
+        - name: config
+          configMap:
+            name: {{ include "lestrade.fullname" . }}
+        {{- if $hasSecrets }}
+        - name: secrets
+          projected:
+            sources:
+              {{- if $secretName }}
+              - secret:
+                  name: {{ $secretName }}
+              {{- end }}
+              {{- if .Values.holmesApiKey.existingSecret }}
+              # HolmesGPT's own API key Secret; optional so lestrade starts without it.
+              - secret:
+                  name: {{ .Values.holmesApiKey.existingSecret }}
+                  optional: true
+                  items:
+                    - key: {{ .Values.holmesApiKey.key }}
+                      path: holmes-api-key
+              {{- end }}
+        {{- end }}
+        - name: tmp
+          emptyDir: {}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

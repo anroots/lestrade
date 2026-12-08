@@ -1,0 +1,86 @@
+# Local test environment for lestrade. See the README:
+#   docker compose --profile mock up --build   # fake Holmes, for CI and quick runs
+#   docker compose --profile real up --build   # real HolmesGPT server, needs an LLM key in .env
+name: lestrade
+
+x-tokens: &tokens
+  WEBHOOK_TOKEN: ${WEBHOOK_TOKEN:-dev-webhook-token}
+  HOLMES_API_KEY: ${HOLMES_API_KEY:-dev-holmes-key}
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+    volumes:
+      - ./prometheus:/etc/prometheus:ro
+    ports: ["9090:9090"]
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    environment: *tokens
+    # The receivers read the bearer token from a file, as in a real deployment.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        printf '%s' "$$WEBHOOK_TOKEN" > /tmp/webhook-token &&
+        exec /bin/alertmanager --config.file=/etc/alertmanager/alertmanager.yml
+        --storage.path=/tmp/alertmanager
+    volumes:
+      - ./alertmanager:/etc/alertmanager:ro
+    ports: ["9093:9093"]
+
+  lestrade:
+    build: ../..
+    environment:
+      LESTRADE_CONFIG: /etc/lestrade/config.yaml
+      LESTRADE_WEBHOOK_TOKEN: ${WEBHOOK_TOKEN:-dev-webhook-token}
+      LESTRADE_HOLMES_API_KEY: ${HOLMES_API_KEY:-dev-holmes-key}
+    volumes:
+      - ./lestrade:/etc/lestrade:ro
+    read_only: true
+    tmpfs: [/tmp]
+    ports: ["8080:8080"]
+    depends_on: [apprise-sink]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/-/ready')"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  apprise-sink:
+    build: ./apprise-sink
+    ports: ["8000:8000"]
+
+  # Profile mock: a canned Holmes for CI and quick runs.
+  fake-holmes:
+    profiles: [mock]
+    build: ./fake-holmes
+    environment: *tokens
+    networks:
+      default:
+        aliases: [holmes]
+
+  # Profile real: the HolmesGPT server, built from upstream at a pinned release because
+  # upstream publishes its image only to a development registry.
+  holmes-real:
+    profiles: [real]
+    build:
+      context: https://github.com/HolmesGPT/holmesgpt.git#0.49.0
+    command: ["python", "-u", "server.py"]
+    environment:
+      HOLMES_API_KEY: ${HOLMES_API_KEY:-dev-holmes-key}
+      HOLMES_PORT: "5050"
+      HOLMES_CONFIG_PATH: /etc/holmes/config.yaml
+      MODEL_LIST_FILE_LOCATION: /etc/holmes/model_list.yaml
+      # No cluster here: only the Prometheus toolset is enabled.
+      ENABLED_BY_DEFAULT_TOOLSETS: ""
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes:
+      - ./holmes:/etc/holmes:ro
+    ports: ["5050:5050"]
+    networks:
+      default:
+        aliases: [holmes]
