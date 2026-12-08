@@ -1,0 +1,8 @@
+*
+!pyproject.toml
+!uv.lock
+!gunicorn.conf.py
+!README.md
+!LICENSE
+!src/
+**/__pycache__

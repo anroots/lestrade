@@ -1,0 +1,9 @@
+# Models the real Holmes may use; lestrade's holmes.model picks one by key.
+# Remove the entry whose key you have not set in .env.
+sonnet:
+  model: anthropic/claude-sonnet-5-5
+  api_key: "{{ env.ANTHROPIC_API_KEY }}"
+  temperature: 0
+gpt:
+  model: openai/gpt-5
+  api_key: "{{ env.OPENAI_API_KEY }}"

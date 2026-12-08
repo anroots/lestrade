@@ -1,0 +1,15 @@
+log_level: INFO
+dedup_ttl_seconds: 300
+resolved_mode: skip
+holmes:
+  url: http://holmes:5050
+  timeout: 600
+  additional_context: |
+    Local docker compose test environment: Prometheus at http://prometheus:9090, no Kubernetes.
+routes:
+  default:
+    urls: ["json://apprise-sink:8000/default"]
+    resolved_mode: notify
+  oncall:
+    urls: ["json://apprise-sink:8000/oncall"]
+    resolved_mode: verify

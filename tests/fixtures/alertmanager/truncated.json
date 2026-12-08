@@ -1,0 +1,198 @@
+{
+  "version": "4",
+  "groupKey": "{}:{alertname=\"HighLatency\"}",
+  "truncatedAlerts": 5,
+  "status": "firing",
+  "receiver": "lestrade-default",
+  "groupLabels": {
+    "alertname": "HighLatency"
+  },
+  "commonLabels": {
+    "alertname": "HighLatency",
+    "severity": "warning"
+  },
+  "commonAnnotations": {},
+  "externalURL": "",
+  "alerts": [
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighLatency",
+        "severity": "warning",
+        "instance": "web-0"
+      },
+      "annotations": {
+        "summary": "web-0 is slow"
+      },
+      "startsAt": "2026-12-08T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "",
+      "fingerprint": "0000000000000000"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighLatency",
+        "severity": "warning",
+        "instance": "web-1"
+      },
+      "annotations": {
+        "summary": "web-1 is slow"
+      },
+      "startsAt": "2026-12-08T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "",
+      "fingerprint": "0000000000000001"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighLatency",
+        "severity": "warning",
+        "instance": "web-2"
+      },
+      "annotations": {
+        "summary": "web-2 is slow"
+      },
+      "startsAt": "2026-12-08T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "",
+      "fingerprint": "0000000000000002"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighLatency",
+        "severity": "warning",
+        "instance": "web-3"
+      },
+      "annotations": {
+        "summary": "web-3 is slow"
+      },
+      "startsAt": "2026-12-08T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "",
+      "fingerprint": "0000000000000003"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighLatency",
+        "severity": "warning",
+        "instance": "web-4"
+      },
+      "annotations": {
+        "summary": "web-4 is slow"
+      },
+      "startsAt": "2026-12-08T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "",
+      "fingerprint": "0000000000000004"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighLatency",
+        "severity": "warning",
+        "instance": "web-5"
+      },
+      "annotations": {
+        "summary": "web-5 is slow"
+      },
+      "startsAt": "2026-12-08T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "",
+      "fingerprint": "0000000000000005"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighLatency",
+        "severity": "warning",
+        "instance": "web-6"
+      },
+      "annotations": {
+        "summary": "web-6 is slow"
+      },
+      "startsAt": "2026-12-08T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "",
+      "fingerprint": "0000000000000006"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighLatency",
+        "severity": "warning",
+        "instance": "web-7"
+      },
+      "annotations": {
+        "summary": "web-7 is slow"
+      },
+      "startsAt": "2026-12-08T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "",
+      "fingerprint": "0000000000000007"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighLatency",
+        "severity": "warning",
+        "instance": "web-8"
+      },
+      "annotations": {
+        "summary": "web-8 is slow"
+      },
+      "startsAt": "2026-12-08T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "",
+      "fingerprint": "0000000000000008"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighLatency",
+        "severity": "warning",
+        "instance": "web-9"
+      },
+      "annotations": {
+        "summary": "web-9 is slow"
+      },
+      "startsAt": "2026-12-08T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "",
+      "fingerprint": "0000000000000009"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighLatency",
+        "severity": "warning",
+        "instance": "web-10"
+      },
+      "annotations": {
+        "summary": "web-10 is slow"
+      },
+      "startsAt": "2026-12-08T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "",
+      "fingerprint": "000000000000000a"
+    },
+    {
+      "status": "firing",
+      "labels": {
+        "alertname": "HighLatency",
+        "severity": "warning",
+        "instance": "web-11"
+      },
+      "annotations": {
+        "summary": "web-11 is slow"
+      },
+      "startsAt": "2026-12-08T10:00:00Z",
+      "endsAt": "0001-01-01T00:00:00Z",
+      "generatorURL": "",
+      "fingerprint": "000000000000000b"
+    }
+  ]
+}

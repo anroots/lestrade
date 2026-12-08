@@ -1,0 +1,24 @@
+groups:
+  - name: lestrade-test
+    rules:
+      - alert: TestAlwaysFiringWarning
+        expr: vector(1)
+        labels:
+          severity: warning
+        annotations:
+          summary: A test alert that always fires (warning).
+          description: Routed to lestrade's default Route.
+      - alert: TestAlwaysFiringCritical
+        expr: vector(1)
+        labels:
+          severity: critical
+        annotations:
+          summary: A test alert that always fires (critical).
+          description: Routed to lestrade's oncall Route.
+      - alert: TestFlapping
+        # Fires for one minute, resolves for one minute.
+        expr: vector(time() % 120) < 60
+        labels:
+          severity: warning
+        annotations:
+          summary: A test alert that fires and resolves every minute.

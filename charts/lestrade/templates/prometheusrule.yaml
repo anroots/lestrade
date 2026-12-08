@@ -1,0 +1,50 @@
+{{- if .Values.prometheusRule.enabled }}
+{{- $sel := printf "namespace=%q" .Release.Namespace }}
+{{- $queueSize := .Values.config.workers.queue_size | default 50 }}
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: {{ include "lestrade.fullname" . }}
+  labels:
+    {{- include "lestrade.labels" . | nindent 4 }}
+    {{- with .Values.prometheusRule.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  groups:
+    # These alerts are about lestrade itself: route them away from lestrade.
+    - name: lestrade
+      rules:
+        - alert: LestradeInvestigationsFailing
+          expr: |
+            sum by (namespace, route) (rate(lestrade_investigations_total{ {{- $sel }},outcome="failure"}[30m]))
+              /
+            sum by (namespace, route) (rate(lestrade_investigations_total{ {{- $sel -}} }[30m]))
+              > 0.5
+          for: 5m
+          labels:
+            severity: warning
+            lestrade: self
+          annotations:
+            summary: More than half of lestrade's Investigations on Route {{ "{{ $labels.route }}" }} fail.
+            description: Holmes is failing or returning invalid Reports; Destinations get Fallback Notices instead.
+        - alert: LestradeNotificationsFailing
+          expr: |
+            sum by (namespace, route, scheme) (increase(lestrade_notifications_total{ {{- $sel }},outcome="failure"}[15m])) > 0
+          labels:
+            severity: warning
+            lestrade: self
+          annotations:
+            summary: lestrade cannot deliver to {{ "{{ $labels.scheme }}" }} Destinations of Route {{ "{{ $labels.route }}" }}.
+            description: Check the lestrade logs for "notification failed".
+        - alert: LestradeQueueSaturated
+          expr: |
+            max by (namespace) (lestrade_queue_depth{ {{- $sel -}} }) > {{ mulf $queueSize 0.8 }}
+          for: 10m
+          labels:
+            severity: warning
+            lestrade: self
+          annotations:
+            summary: lestrade's queue is above 80% of {{ $queueSize }}.
+            description: Investigations are not keeping up; Alertmanager will soon get 503s.
+{{- end }}

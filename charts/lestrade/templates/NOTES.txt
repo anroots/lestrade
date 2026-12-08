@@ -1,0 +1,22 @@
+lestrade is listening at:
+
+  http://{{ include "lestrade.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local:{{ .Values.service.port }}/webhook
+
+Add a receiver per Route to your Alertmanager config, for example:
+
+  receivers:
+{{- range $name, $_ := .Values.config.routes }}
+    - name: lestrade-{{ $name }}
+      webhook_configs:
+        - url: http://{{ include "lestrade.fullname" $ }}.{{ $.Release.Namespace }}.svc.cluster.local:{{ $.Values.service.port }}/webhook{{ if ne $name "default" }}/{{ $name }}{{ end }}
+          send_resolved: true
+          http_config:
+            authorization:
+              credentials_file: /etc/alertmanager/secrets/lestrade/webhook-token
+{{- end }}
+
+Keep Alertmanager's repeat_interval well above dedup_ttl_seconds ({{ .Values.config.dedup_ttl_seconds }}s).
+{{- if .Values.prometheusRule.enabled }}
+
+lestrade's own alerts carry the label lestrade="self": route them away from lestrade.
+{{- end }}
