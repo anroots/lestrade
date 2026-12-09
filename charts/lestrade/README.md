@@ -24,6 +24,36 @@ helm install lestrade oci://ghcr.io/anroots/charts/lestrade -n monitoring -f val
 Every Route in `config.routes` needs a Destination, from its `urls` or its
 `apprise-urls-<route>` key in the Secret. Otherwise the pod exits with a configuration error.
 
+## Example: webhook token and Pushover Destinations
+
+Two Routes, `default` and `oncall`, both sending to Pushover; `oncall` at high priority.
+Apprise's Pushover URI is `pover://<user_key>@<app_token>`.
+
+```bash
+kubectl -n monitoring create secret generic lestrade-secrets \
+  --from-literal=webhook-token="$(openssl rand -hex 32)" \
+  --from-literal=apprise-urls-default='pover://USER_KEY@APP_TOKEN' \
+  --from-literal=apprise-urls-oncall='pover://USER_KEY@APP_TOKEN?priority=high'
+```
+
+A key can hold several Apprise URIs, one per line, e.g.
+`--from-literal=apprise-urls-oncall="$(printf '%s\n' 'pover://…' 'discord://…')"`.
+
+```yaml
+# values.yaml
+secrets:
+  existingSecret: lestrade-secrets
+config:
+  routes:
+    default: {}
+    oncall:
+      resolved_mode: verify
+```
+
+Alertmanager must send the same `webhook-token` as a bearer token, to `/webhook` for
+`default` and `/webhook/oncall` for `oncall` (see the
+[main README](https://github.com/anroots/lestrade#alertmanager-configuration)).
+
 ## lestrade's own alerts
 
 `prometheusRule.enabled=true` adds:
